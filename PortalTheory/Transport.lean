@@ -49,7 +49,7 @@ theorem mem_range_of_range_inclusion {f : F} (x : range <| inclusion_range_𝒰 
 
 
 noncomputable def transportOf (P : Equiv.Perm F) {f : F} (p : f.1.range) : X :=
-  P f |>.1 <| f.1.inv p
+  (P f).1 (f.1.inv p)
 
 
 theorem transportOf_mem_𝒰 (P : Equiv.Perm F) {f : F} (p : f.1.range) :
@@ -203,7 +203,7 @@ namespace Sides
 
 
 
-noncomputable def transport : Sides (𝒮' F S) → Sides (𝒮' F S) :=
+def transport : Sides (𝒮' F S) → Sides (𝒮' F S) :=
   map (f := Portal.transport P) (homeomorphTransport P).isEmbedding
 
 
@@ -226,7 +226,7 @@ theorem transport_mul (σ : Sides (𝒮' F S)) :
 variable (σ : Sides (𝒮 F S)) (hσ : σ.center ∈ 𝒰 F := by assumption)
 
 
-noncomputable def transport' : Sides (𝒮 F S) :=
+def transport' : Sides (𝒮 F S) :=
   σ.restrict.transport P |>.lift
 
 
@@ -247,7 +247,8 @@ theorem center_transport'_comm :
 
 theorem transport'_mul : σ.transport' (P * Q) =
   (σ.transport' P).transport' Q (σ.center_transport'_mem Q) :=
-    congr_arg lift <| restrict_lift (X := X) _ ▸ σ.restrict.transport_mul P Q
+    congr_arg lift <| (σ.restrict.transport_mul P Q).trans <|
+      congr_arg (transport Q) (restrict_lift _).symm
 
 
 end Sides

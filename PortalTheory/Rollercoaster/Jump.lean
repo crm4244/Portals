@@ -246,4 +246,19 @@ end append
 
 
 
+
+section link
+
+
+@[simp] theorem jumpAll_link {U : 𝒰} (a : U.1) (b : U.1) (x : T a) :
+  (link a.2 b.2).jumpAll f x = f a b x := by
+
+    sorry
+
+
+
+end link
+
+
+
 end Rollercoaster

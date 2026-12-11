@@ -30,10 +30,11 @@ variable {hub : Y} {U : Opens Y} {R : ComponentRealizer U S hub}
 
 
 noncomputable def transfer_apply (hR : γ.respects_realizer R)
-  (hp : p ∈ U) {q : Y} (hq : q ∈ U) (a : SidesAt S p) : Chariot γ q :=
-    ⟨fun b ↦ C a * γ (R.sidesAtTransfer hp a) (R.sidesAtTransfer hq b),
-    fun a' b' ↦ mul_assoc _ _ _ |>.trans <| congr_arg _ <|
-      (γ.trans _ _ _).symm.trans (congr_arg _ <| hR hq a' b') |>.symm⟩
+  (hp : p ∈ U) {q : Y} (hq : q ∈ U) (a : SidesAt S p) : Chariot γ q where
+
+  map := fun b ↦ C a * γ (R.sidesAtTransfer hp a) (R.sidesAtTransfer hq b)
+  chariotCondition := fun a' b' ↦ mul_assoc _ _ _ |>.trans <| congr_arg _ <|
+    (γ.trans _ _ _).symm.trans (congr_arg _ <| hR hq a' b') |>.symm
 
 
 theorem transfer_apply_eq (hR : γ.respects_realizer R)
@@ -44,15 +45,16 @@ theorem transfer_apply_eq (hR : γ.respects_realizer R)
     exact congr_arg (C b * ·) <| γ.trans _ _ _) _
 
 
-noncomputable def transfer [h_nonempty : Nonempty (SidesAt S p)]
+noncomputable def transfer [Inhabited (SidesAt S p)]
   (hR : γ.respects_realizer R) (hp : p ∈ U) {q : Y} (hq : q ∈ U) :
     Chariot γ q :=
-  C.transfer_apply hR hp hq (Classical.choice h_nonempty)
+  C.transfer_apply hR hp hq ‹Inhabited (SidesAt S p)›.default
 
 
 theorem transfer_eq_apply (hR : γ.respects_realizer R)
   (hp : p ∈ U) {q : Y} (hq : q ∈ U) (a : SidesAt S p) :
-    C.transfer (h_nonempty := ⟨a⟩) hR hp hq = C.transfer_apply hR hp hq a :=
+    haveI : Inhabited _ := ⟨a⟩
+    C.transfer hR hp hq = C.transfer_apply hR hp hq a :=
   transfer_apply_eq _ _ _ _ _
 
 
@@ -72,18 +74,19 @@ def allSymmetric (C : Chariot (𝒢 γ Γ) p) : Prop :=
   ∀ a, C a ∈ (𝒢 γ Γ).closure_range
 
 
-theorem allSymmetric_transfer (hC : C.allSymmetric) [h_nonempty : Nonempty (SidesAt (𝒮 F S) p)]
+theorem allSymmetric_transfer (hC : C.allSymmetric) [Inhabited (SidesAt (𝒮 F S) p)]
   {hub : X} {U : Opens X} {R : ComponentRealizer U (𝒮 F S) hub}
   (hR : (𝒢 γ Γ).respects_realizer R) (hp : p ∈ U) {q : X} (hq : q ∈ U) :
     (C.transfer hR hp hq).allSymmetric :=
   fun _ ↦ (𝒢 γ Γ).closure_range.mul_mem (hC _) (Subgroup.mem_closure_of_mem ⟨_, _, _, rfl⟩)
 
 
-variable [TransportSymmetry (𝒢 γ Γ).closure_range] (hC : C.allSymmetric)
+variable [TransportSymmetry (𝒢 γ Γ).closure_range] (hC : C.allSymmetric) [Decidable (p ∈ 𝒰 F)]
 
 
-open Classical in noncomputable def toMatSpace_apply (a : SidesAt (𝒮 F S) p) : MatSpace γ Γ :=
-  ⟦if h : p ∈ 𝒰 F then Sides.transport' ⟨C a, hC a⟩ a.1 (a.2.symm ▸ h) else a.1⟧
+open Classical in def toMatSpace_apply (a : SidesAt (𝒮 F S) p) :
+  MatSpace γ Γ :=
+    ⟦if h : p ∈ 𝒰 F then Sides.transport' ⟨C a, hC a⟩ a.1 (a.2.symm ▸ h) else a.1⟧
 
 
 theorem toMatSpace_apply_eq (a b : SidesAt (𝒮 F S) p) :
@@ -113,7 +116,7 @@ theorem toMatSpace_apply_eq (a b : SidesAt (𝒮 F S) p) :
 
     exact simultaneous_transport _ _ _ (p := ⟨p, h⟩) _ _ |>.symm.trans <| (𝒢 γ Γ).congr_map
       (by
-        simp [Sides.center_transport_comm _ _, Sides.restrict_comm _ _]
+        simp [Sides.restrict_comm _ _]
         exact congr_arg _ <| Subtype.eq a.2.symm)
       rfl rfl
 
@@ -124,9 +127,9 @@ theorem toMatSpace_apply_eq (a b : SidesAt (𝒮 F S) p) :
       SidesAt.subsingleton_of_not_mem (h <| 𝒮_subset_𝒰 F S ·) |>.allEq a b
 
 
-noncomputable def toMatSpace [h : Nonempty (SidesAt (𝒮 F S) p)] :
+def toMatSpace [h : Inhabited (SidesAt (𝒮 F S) p)] :
   MatSpace γ Γ :=
-    C.toMatSpace_apply hC (Classical.choice h)
+    C.toMatSpace_apply hC h.default
 
 
 theorem toMatSpace_eq_apply (a : SidesAt (𝒮 F S) p) :

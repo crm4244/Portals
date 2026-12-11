@@ -299,76 +299,157 @@ end slice_portal
 
 
 
+
+
+
+
+
+
+
+
+
 open Topology TopologicalSpace
 
 
 
 def sideSlice (S : Set (X × I)) (t : I) : Set (Sides S) := {a | a.center.2 = t}
 
+/-
+omit [TopologicalSpace Y] in
+@[simp] theorem snd_center_iff_sideSlice (t : I) (a : Sides S) :
+  a ∈ sideSlice S t ↔ a.center.2 = t := Iff.rfl
+-/
 
-theorem snd_center_sideSlice (t : I) (a : sideSlice S t) :
-  a.1.center.2 = t := a.2
+theorem map_mem_sideSlice {t : I} (x : Sides (Subtype.val ⁻¹' 𝒮 (ℱ F) S)) :
+  (Sides.map (Y := Slice X t) IsEmbedding.subtypeVal x) ∈ sideSlice _ t :=
+    congr_arg Prod.snd (x.map_comm _) |>.trans x.center.2
 
 
 def to_sideSlice (F : Set (PortalMap X Y)) (S : Set (Y × I)) (t : I) :
   Sides (𝒮 F (Sₜ t S)) → sideSlice (𝒮 (ℱ F) S) t :=
-    Set.codRestrict (Sides.map (Y := Slice X t) IsEmbedding.subtypeVal) (sideSlice (𝒮 (ℱ F) S) t)
-      (fun x ↦ congr_arg Prod.snd (x.map_comm _) |>.trans x.center.2)
+    Set.codRestrict (Sides.map IsEmbedding.subtypeVal) _ map_mem_sideSlice
 
 
 noncomputable def to_sideSlice_homeomorph {t : I}
   (h_bijective : Function.Bijective (to_sideSlice F S t)) :
     Sides (𝒮 F (Sₜ t S)) ≃ₜ sideSlice (𝒮 (ℱ F) S) t :=
-  ⟨Equiv.ofBijective _ h_bijective, by sorry, by sorry⟩
+  ⟨Equiv.ofBijective _ h_bijective,
+    Continuous.codRestrict (Sides.continuous_map IsEmbedding.subtypeVal) map_mem_sideSlice,
+  by
+
+    -- use saturated sets?
+    sorry⟩
 
 
-theorem rel_toSideSlice_of_rel (t : I) (a b) (h_rel : matspace_rel (γₜ t γ) (Γₜ Γ) a b) :
-  matspace_rel γ Γ (to_sideSlice F S t a) (to_sideSlice F S t b) := sorry
+noncomputable def from_sideSlice {t : I} (h_bijective : Function.Bijective (to_sideSlice F S t)) :
+  sideSlice (𝒮 (ℱ F) S) t → Sides (𝒮 F (Sₜ t S)) :=
+    Equiv.ofBijective (to_sideSlice F S t) h_bijective |>.symm
 
 
+theorem rel_toSideSlice_iff (t : I) (a b) :
+  matspace_rel (γₜ t γ) (Γₜ Γ) a b ↔
+    matspace_rel γ Γ (to_sideSlice F S t a) (to_sideSlice F S t b) :=
+      sorry
 
+theorem rel_fromSideSlice_iff {t : I} (h_bijective : Function.Bijective (to_sideSlice F S t)) (a b) :
+  matspace_rel γ Γ a.1 b.1 ↔
+    matspace_rel (γₜ t γ) (Γₜ Γ) (from_sideSlice h_bijective a) (from_sideSlice h_bijective b) := by
+  apply Iff.intro
+  · exact fun h ↦ (rel_toSideSlice_iff γ Γ t _ _).mpr <|
+      by simp [from_sideSlice, Equiv.ofBijective_apply_symm_apply]; exact h
+  · intro h
+
+    --exact rel_toSideSlice γ Γ t (from_sideSlice h_bijective a) (from_sideSlice h_bijective b) |>.mp h
+
+    sorry
 
 #check fun (t : I) ↦ Quotient.map (sa := matSpaceSetoid (γₜ t γ) (Γₜ Γ)) (sb := matSpaceSetoid γ Γ)
-  (Sides.map (Y := Slice X t) IsEmbedding.subtypeVal) (rel_toSideSlice_of_rel γ Γ t · ·)
+  (Sides.map (Y := Slice X t) IsEmbedding.subtypeVal) (rel_toSideSlice_iff γ Γ t · · |>.mp)
 
 
 theorem hobbf (a b) (h_rel : matspace_rel γ Γ a b) : a.center.2 = b.center.2 := by
-
+  apply h_rel.elim (congrArg (Prod.snd ∘ Sides.center) ·)
+  intro ⟨ha, a', ha', hb⟩
+  subst hb
+  simp
   sorry
 
 
-def matSlice (t : I) : Set (MatSpace γ Γ) := {m | Quotient.lift (·.center.2) (hobbf γ Γ) m = t}
-
-noncomputable def to_matSlice {t : I} (h_bijective : Function.Bijective (to_sideSlice F S t)) :
-  MatSpaceₜ γ Γ t → matSlice γ Γ t := by
-
-  intro m
-  use Quotient.map (sa := matSpaceSetoid (γₜ t γ) (Γₜ Γ)) (sb := matSpaceSetoid γ Γ)
-    (Sides.map (Y := Slice X t) IsEmbedding.subtypeVal) (rel_toSideSlice_of_rel γ Γ t) m
-  induction m using Quotient.inductionOn with | _ x =>
-
-  simp only [matSlice, Quotient.map_mk, Set.mem_setOf_eq, Quotient.lift_mk]
-  apply Eq.trans (congr_arg Prod.snd <| sorry)
-  apply snd_center_sideSlice (S := 𝒮 (ℱ F) S) t ⟨x, _⟩
-  simp only [sideSlice]
 
 
-  exact Eq.trans sorry (snd_center_sideSlice t ⟨x, sorry⟩)
+def matSlice (t : I) : Set (MatSpace γ Γ) := {m | m.lift (·.center.2) (hobbf γ Γ) = t}
+
+
+theorem mem_sideSlice_of_mem_matSlice {t : I} {x : Sides (𝒮 (ℱ F) S)} (hx : ⟦x⟧ ∈ matSlice γ Γ t) :
+  x ∈ sideSlice (𝒮 (ℱ F) S) t := hx
+
+
+noncomputable def to_matSlice {t : I} (m : MatSpaceₜ γ Γ t) : matSlice γ Γ t :=
+  ⟨m.map (sa := matSpaceSetoid (γₜ t γ) (Γₜ Γ)) (sb := matSpaceSetoid γ Γ)
+    (Sides.map (Y := Slice X t) IsEmbedding.subtypeVal)
+      (rel_toSideSlice_iff γ Γ t · · |>.mp),
+    m.inductionOn map_mem_sideSlice⟩
+
+
+noncomputable def from_matSlice {t : I} (h_bijective : Function.Bijective (to_sideSlice F S t))
+  (m : matSlice γ Γ t) : MatSpaceₜ γ Γ t := Quotient.map
+    (sa := matSpaceSetoid γ Γ |>.comap Subtype.val) (sb := matSpaceSetoid (γₜ t γ) (Γₜ Γ))
+    (from_sideSlice h_bijective) (rel_fromSideSlice_iff γ Γ h_bijective · · |>.mp)
+    (Setoid.comapQuotientEquiv _ _ |>.symm
+      ⟨m, ⟨m.1.out, mem_sideSlice_of_mem_matSlice γ Γ <| m.1.out_eq.symm ▸ m.2⟩, m.1.out_eq⟩)
 
 
 
-  sorry
+#check Homeomorph.isQuotientMap
+#check IsQuotientMap.homeomorph
+
+noncomputable def to_matSlice_homeomorph {t : I}
+  (h_bijective : Function.Bijective (to_sideSlice F S t)) :
+    MatSpaceₜ γ Γ t ≃ₜ matSlice γ Γ t where
+  toFun := to_matSlice γ Γ
+  invFun := from_matSlice γ Γ h_bijective
+
+  left_inv := by
+    intro m
+    induction m using Quotient.inductionOn with | _ x => _
+
+    simp only [to_matSlice, Quotient.map_mk]
 
 
-def to_matSlice_homeomorph {t : I} (h_bijective : Function.Bijective (to_sideSlice F S t)) :
-  MatSpaceₜ γ Γ t ≃ₜ matSlice γ Γ t := sorry
+    simp only [from_matSlice, Setoid.comapQuotientEquiv, Setoid.quotientKerEquivRange,
+      Setoid.quotientKerEquivRangeKerLift, Equiv.ofInjective, Equiv.ofLeftInverse, Equiv.trans,
+      Equiv.symm, DFunLike.coe, EquivLike.coe, Quotient.congrRight, Quot.congrRight, Quot.congr,
+      Equiv.refl, Equiv.setCongr, Equiv.subtypeEquivProp, Equiv.subtypeEquiv, Function.comp,
+      id_def, Setoid.kerLift, from_sideSlice, Equiv.ofBijective]
 
-  --toFun := to_matSlice γ Γ
+
+
+    sorry
+  right_inv := sorry
+  continuous_toFun := sorry
+  continuous_invFun := sorry
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 variable (hγ : (𝒢 γ Γ).isLocallyConsistent)
 variable (realizer_basis : has_realizer_basis (𝒮 (ℱ F) S))
-variable (sidesAt_nonempty : ∀ p, Nonempty (SidesAt (𝒮 (ℱ F) S) p))
+variable (sidesAt_inhabited : ∀ p, Inhabited (SidesAt (𝒮 (ℱ F) S) p))
 
 
 
@@ -396,8 +477,34 @@ private noncomputable def chariot_transfer'
 private def chariot_allSymmetric_transfer'
   {U : 𝒪 γ Γ} {p q : U.1} (C : Chariot (𝒢 γ Γ) p)
   (hC : C.allSymmetric) :
-    (chariot_transfer' γ Γ sidesAt_nonempty p q C ).allSymmetric :=
+    (chariot_transfer' γ Γ sidesAt_inhabited p q C ).allSymmetric :=
   C.allSymmetric_transfer hC U.2.2.choose_spec.2 p.2 q.2
+
+
+
+-- takes a sideAt p and a Rollercoaster to follow
+open Classical in noncomputable def fiberTransport_a {t0 t1 : I} {p : X}
+  (a : SidesAt (𝒮 (ℱ F) S) (p, t0)) (R : Rollercoaster (𝒪 γ Γ) (p, t0) (p, t1)) :
+    MatSpace γ Γ :=
+
+  let Ca0 : Chariot (𝒢 γ Γ) (p, t0) := ⟨(𝒢 γ Γ a ·), ((𝒢 γ Γ).trans a · ·)⟩
+  let Ca1 : Chariot (𝒢 γ Γ) (p, t1) := R.jumpAll (chariot_transfer' γ Γ sidesAt_inhabited) Ca0
+
+  have h0 : Ca0.allSymmetric := (Subgroup.mem_closure_of_mem ⟨(p, t0), a, ·, rfl⟩)
+  have h1 : Ca1.allSymmetric := R.jumpAll_induction (chariot_transfer' γ Γ sidesAt_inhabited)
+    h0 (chariot_allSymmetric_transfer' γ Γ sidesAt_inhabited)
+
+  Ca1.toMatSpace h1
+
+
+
+theorem fiberTransport_a_eq_of_coaster_eq {t0 t1 : I} {p : X}
+  (a : SidesAt (𝒮 (ℱ F) S) (p, t0)) (R R' : Rollercoaster (𝒪 γ Γ) (p, t0) (p, t1))
+  (h : Rollercoaster.rel (chariot_transfer' γ Γ sidesAt_inhabited) R R') :
+    fiberTransport_a γ Γ sidesAt_inhabited a R = fiberTransport_a γ Γ sidesAt_inhabited a R' :=
+  sorry--fun _ _ _ ↦ by rfl
+
+
 
 -- this was written by Claude AI
 noncomputable def segment (t0 t1 : I) : Path t0 t1 where
@@ -406,29 +513,51 @@ noncomputable def segment (t0 t1 : I) : Path t0 t1 where
   source' := by simp
   target' := by simp
 
+private noncomputable def fiber (p : X) (t0 t1 : I) : Path (p, t0) (p, t1) :=
+  (Path.refl p).prod (segment t0 t1)
+
+omit [TransportSymmetry (𝒢 γ Γ).closure_range] in
+include hγ realizer_basis in private theorem exists_fiberCoaster (p : X) (t0 t1 : I) :
+  ∃ R : Rollercoaster (𝒪 γ Γ) (p, t0) (p, t1), R.follows (fiber p t0 t1) :=
+    Rollercoaster.exists_of_path (·.2.1) (𝒪_cover γ Γ hγ realizer_basis) (fiber p t0 t1)
+
+private noncomputable def fiberCoaster (p : X) (t0 t1 : I) :
+  Rollercoaster (𝒪 γ Γ) (p, t0) (p, t1) :=
+    (exists_fiberCoaster γ Γ hγ realizer_basis p t0 t1).choose
+
+omit [TransportSymmetry (𝒢 γ Γ).closure_range] in
+private theorem fiberCoaster_follows (p : X) (t0 t1 : I) :
+  fiberCoaster γ Γ hγ realizer_basis p t0 t1 |>.follows (fiber p t0 t1) :=
+    (exists_fiberCoaster γ Γ hγ realizer_basis p t0 t1).choose_spec
 
 
-noncomputable def fiberTransport {t0 : I} (m : matSlice γ Γ t0) (t1 : I) : MatSpace γ Γ :=
-  let p := m.1.out.center.1
-  let a : SidesAt (𝒮 (ℱ F) S) (p, t0) := ⟨m.1.out, Prod.mk_inj.mpr ⟨rfl, m.2⟩⟩
 
-  let R : Rollercoaster (𝒪 γ Γ) (p, t0) (p, t1) := Rollercoaster.exists_of_path
-    (·.2.1) (𝒪_cover γ Γ hγ realizer_basis) ((Path.refl p).prod (segment t0 t1)) |>.choose
 
-  let Ca0 : Chariot (𝒢 γ Γ) (p, t0) := ⟨(𝒢 γ Γ a ·), ((𝒢 γ Γ).trans a · ·)⟩
-  let Ca1 : Chariot (𝒢 γ Γ) (p, t1) := R.jumpAll (chariot_transfer' γ Γ sidesAt_nonempty) Ca0
+-- Quotients out the choice of Rollercoaster
+noncomputable def fiberTransport_b {p : X} {t0 : I}
+  (a : SidesAt (𝒮 (ℱ F) S) (p, t0)) (t1 : I) :
+    MatSpace γ Γ :=
+  ⟦fiberCoaster γ Γ hγ realizer_basis p t0 t1⟧.lift
+    (s := Rollercoaster.instSetoidRel <| chariot_transfer' γ Γ sidesAt_inhabited)
+    (fiberTransport_a γ Γ sidesAt_inhabited a)
+    (fiberTransport_a_eq_of_coaster_eq γ Γ sidesAt_inhabited a)
 
-  have h0 : Ca0.allSymmetric := (Subgroup.mem_closure_of_mem ⟨(p, t0), a, ·, rfl⟩)
-  have h1 : Ca1.allSymmetric := R.jumpAll_induction (chariot_transfer' γ Γ sidesAt_nonempty)
-    h0 (chariot_allSymmetric_transfer' γ Γ sidesAt_nonempty)
 
-  Ca1.toMatSpace h1
 
+noncomputable def fiberTransport_c {t0 : I}
+  (m : matSlice γ Γ t0) (t1 : I) :
+    MatSpace γ Γ :=
+  m.1.lift (s := matSpaceSetoid γ Γ)
+    (fun x ↦ fiberTransport_b γ Γ hγ realizer_basis sidesAt_inhabited
+      (p := x.center.1) (t0 := x.center.2) ⟨x, rfl⟩ t1)
+    (by
+
+      sorry)
 
 
 
 theorem fiberTransport_mem_slice {t0 : I} (m : matSlice γ Γ t0) (t1 : I) :
-  fiberTransport γ Γ hγ realizer_basis sidesAt_nonempty m t1 ∈ matSlice γ Γ t1 := by
+  fiberTransport_c γ Γ hγ realizer_basis sidesAt_inhabited m t1 ∈ matSlice γ Γ t1 := by
 
   unfold matSlice --Quotient.out Quot.out
   simp?
@@ -448,7 +577,8 @@ theorem fiberTransport_mem_slice {t0 : I} (m : matSlice γ Γ t0) (t1 : I) :
     -/
     sorry
   else
-    unfold fiberTransport Chariot.toMatSpace Chariot.toMatSpace_apply
+    unfold fiberTransport_c fiberTransport_b fiberTransport_a
+      Chariot.toMatSpace Chariot.toMatSpace_apply
     simp only
     exact sorry --dif_neg h ▸ congr_arg Prod.snd (sidesAt_nonempty (p, t1)).some.2
 
@@ -457,9 +587,9 @@ theorem fiberTransport_mem_slice {t0 : I} (m : matSlice γ Γ t0) (t1 : I) :
 
 
 -- this one has the ending-time data and takes t0 explicitly
-noncomputable def fiberTransport' (t0 t1 : I) (m : matSlice γ Γ t0) : matSlice γ Γ t1 :=
-  ⟨fiberTransport γ Γ hγ realizer_basis sidesAt_nonempty m t1,
-    fiberTransport_mem_slice γ Γ hγ realizer_basis sidesAt_nonempty m t1⟩
+noncomputable def fiberTransport (t0 t1 : I) (m : matSlice γ Γ t0) : matSlice γ Γ t1 :=
+  ⟨fiberTransport_c γ Γ hγ realizer_basis sidesAt_inhabited m t1,
+    fiberTransport_mem_slice γ Γ hγ realizer_basis sidesAt_inhabited m t1⟩
 
 
 
@@ -467,40 +597,127 @@ noncomputable def fiberTransport' (t0 t1 : I) (m : matSlice γ Γ t0) : matSlice
 
 
 
-theorem fiberTransport'_symm_leftInv (t0 t1 : I) :
-  Function.LeftInverse
-    (fiberTransport' γ Γ hγ realizer_basis sidesAt_nonempty t1 t0)
-    (fiberTransport' γ Γ hγ realizer_basis sidesAt_nonempty t0 t1) := by
-  intro ⟨m', hx⟩
+theorem fiberTransport_trans (t0 t1 t2 : I) {m : matSlice γ Γ t0} :
+  (fiberTransport γ Γ hγ realizer_basis sidesAt_inhabited t1 t2 <|
+    fiberTransport γ Γ hγ realizer_basis sidesAt_inhabited t0 t1 m) =
+  fiberTransport γ Γ hγ realizer_basis sidesAt_inhabited t0 t2 m := by
+
+
+
+
+
+  --apply congr_fun
+  unfold fiberTransport fiberTransport_c
+  sorry
+
+
+  /-intro ⟨m', hx⟩
+
   induction m' using Quotient.inductionOn with | _ x => _
   apply Subtype.eq
   apply Quotient.sound
   split
   · right
-    -- use rel_of_homotopic
+    -- use rel_of_homotopic with contraction of 0 --> 1 --> 0
+    -- or use rel_of_follows-the-same-path to convert the return coaster into R.reverse
+      -- and use "(R ++ R.reverse).jumpAll = id"
     sorry
-  · left
-    -- because theres only one side on that point
+  · left; sorry -- because theres only one side on that point-/
+
+
+theorem fiberTransport_rfl {t : I} {m : matSlice γ Γ t} :
+  fiberTransport γ Γ hγ realizer_basis sidesAt_inhabited t t m = m := by
+
+  unfold fiberTransport fiberTransport_c fiberTransport_b
+  apply Subtype.eq
+
+
+  simp only [Quotient.lift_mk]
+  let ⟨m', hx⟩ := m
+  induction m' using Quotient.inductionOn with | _ x => _
+  subst hx
+  simp only [Quotient.lift_mk]
+
+  let ⟨U, hU, hxU⟩ := 𝒪_cover γ Γ hγ realizer_basis x.center
+  let link : Rollercoaster (𝒪 γ Γ) x.center x.center :=
+    Rollercoaster.link (U := ⟨U, hU⟩) hxU hxU
+
+  apply fiberTransport_a_eq_of_coaster_eq _ _ _ _ _ link (by
+    -- they both follow (Path.refl x.center)
+    sorry) |>.trans
+
+
+
+  unfold fiberTransport_a Chariot.toMatSpace Chariot.toMatSpace_apply
+  simp only
+  split
+  · apply Quotient.eq.mpr
+    simp [Rollercoaster.jumpAll_link (chariot_transfer' γ Γ sidesAt_inhabited)
+      (U := ⟨U, hU⟩) ⟨_, hxU⟩ ⟨_, hxU⟩]
+    --unfold chariot_transfer' Chariot.transfer Chariot.transfer_apply
+
+    right
+    use Sides.center_transport'_mem _ _ _
+    let y := sidesAt_inhabited x.center |>.default
+    use y.1
+    use by
+      apply y.2.trans
+      apply congr_arg Sides.center
+
+      -- this is trivial. the types are just annoying -- nvm i substed it
+      unfold Chariot.map chariot_transfer' Chariot.transfer Chariot.transfer_apply
+      simp only [GluingPattern.refl_id, mul_one]
+
+
+      --apply congr_arg Sides.center
+      #check transport_one
+
+      unfold Sides.transport' Sides.transport
+
+
+      --simp only [Sides.center_transport']
+
+      --simp [GluingPattern.refl_id]
+      #check ComponentRealizer.sidesAtTransfer_eq_of_subset
+      sorry
     sorry
+  · apply Quotient.eq.mpr
+    left; sorry --because theres only one side on that point
 
 
 
-theorem continuous_fiberTransport' (t0 t1 : I) :
-  Continuous (fiberTransport' γ Γ hγ realizer_basis sidesAt_nonempty t0 t1) := by
-  -- this will be hard
+theorem fiberTransport_symm (t0 t1 : I) {m : matSlice γ Γ t0} :
+  (fiberTransport γ Γ hγ realizer_basis sidesAt_inhabited t1 t0 <|
+    fiberTransport γ Γ hγ realizer_basis sidesAt_inhabited t0 t1 m) = m :=
+  (fiberTransport_trans _ _ _ _ _ _ _ _).trans (fiberTransport_rfl _ _ _ _ _)
+
+
+
+theorem continuous_fiberTransport (t0 t1 : I) :
+  Continuous (fiberTransport γ Γ hγ realizer_basis sidesAt_inhabited t0 t1) := by
+
+  apply Continuous.subtype_mk
+  apply Continuous.comp _ continuous_subtype_val
+  apply Continuous.quotient_lift
+
+  unfold fiberTransport_b
+
+  --#check Quotient.eq.mpr (Rollercoaster.rel_of_homotopic )
+  --apply continuous_of_continuousOn_iUnion_of_isOpen _ _ _
   sorry
+
 
 
 
 
 private noncomputable def surface_independence_helper (t0 t1 : I) :
     matSlice γ Γ t0 ≃ₜ matSlice γ Γ t1 where
-  toFun := fiberTransport' γ Γ hγ realizer_basis sidesAt_nonempty t0 t1
-  invFun := fiberTransport' γ Γ hγ realizer_basis sidesAt_nonempty t1 t0
-  left_inv := fiberTransport'_symm_leftInv γ Γ hγ realizer_basis sidesAt_nonempty t0 t1
-  right_inv := fiberTransport'_symm_leftInv γ Γ hγ realizer_basis sidesAt_nonempty t1 t0
-  continuous_toFun := continuous_fiberTransport' γ Γ hγ realizer_basis sidesAt_nonempty t0 t1
-  continuous_invFun := continuous_fiberTransport' γ Γ hγ realizer_basis sidesAt_nonempty t1 t0
+  toFun := fiberTransport γ Γ hγ realizer_basis sidesAt_inhabited t0 t1
+  invFun := fiberTransport _ _ _ _ _ t1 t0
+  left_inv _ := fiberTransport_symm _ _ _ _ _ t0 t1
+  right_inv _ := fiberTransport_symm _ _ _ _ _ t1 t0
+  continuous_toFun := continuous_fiberTransport _ _ _ _ _ t0 t1
+  continuous_invFun := continuous_fiberTransport _ _ _ _ _ t1 t0
 
 
 noncomputable def surface_independence
@@ -508,7 +725,7 @@ noncomputable def surface_independence
   (h1 : Function.Bijective (to_sideSlice F S 1)) :
     MatSpaceₜ γ Γ 0 ≃ₜ MatSpaceₜ γ Γ 1 :=
   (to_matSlice_homeomorph γ Γ h0).trans <|
-  (surface_independence_helper γ Γ hγ realizer_basis sidesAt_nonempty 0 1).trans
+  (surface_independence_helper γ Γ hγ realizer_basis sidesAt_inhabited 0 1).trans
   (to_matSlice_homeomorph γ Γ h1).symm
 
 

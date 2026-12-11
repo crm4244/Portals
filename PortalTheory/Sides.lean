@@ -216,10 +216,23 @@ end components
 section map
 variable {Y : Type*} [TopologicalSpace Y] {f : Y → X}
 
-def map (hf : IsEmbedding f) : Sides (f ⁻¹' S) → Sides (S) := sorry
+def map (hf : IsEmbedding f) : Sides (f ⁻¹' S) → Sides S := sorry
 
 @[simp] theorem map_comm (hf : IsEmbedding f) (σ : Sides (f ⁻¹' S)) :
   (σ.map hf).center = f σ.center := sorry
+
+theorem isEmbedding_map (hf : IsEmbedding f) :
+  @IsEmbedding (Sides (f ⁻¹' S)) (Sides S) _ _ (map hf) := sorry
+
+theorem injective_map (hf : IsEmbedding f) :
+  @Function.Injective _ (Sides S) (map hf) :=
+    isEmbedding_map hf |>.injective
+
+theorem continuous_map (hf : IsEmbedding f) :
+  @Continuous (Sides (f ⁻¹' S)) (Sides S) _ _ (map hf) :=
+    isEmbedding_map hf |>.continuous
+
+
 
 theorem isOpenEmbedding_map (hf : IsOpenEmbedding f) :
   IsOpenEmbedding (map (S := S) hf.isEmbedding) := sorry
@@ -287,14 +300,14 @@ theorem center_mem_of_restricted {U : Opens X} (σ : Sides (restrict_surface S U
     σ.lift_comm ▸ σ.center.2
 
 
-noncomputable def restrict {U : Opens X} (σ : Sides S) (hσ : σ.center ∈ U := by assumption) :
+def restrict {U : Opens X} (σ : Sides S) (hσ : σ.center ∈ U := by assumption) :
   Sides (restrict_surface S U) :=
-    (homeomorph_pullback_center_restrict S U).symm ⟨σ, hσ⟩
+    sorry-- (homeomorph_pullback_center_restrict S U).symm ⟨σ, hσ⟩
 
 
 theorem restrict_injective {U : Opens X} : Function.Injective
   fun (σ : {x : Sides S // x.center ∈ U}) ↦ σ.1.restrict σ.2 :=
-    fun _ _ h ↦ Homeomorph.injective _ h
+    sorry --fun _ _ h ↦ Homeomorph.injective _ h
 
 
 @[simp] theorem lift_restrict {U : Opens X} (σ : Sides S) (hσ : σ.center ∈ U := by assumption) :

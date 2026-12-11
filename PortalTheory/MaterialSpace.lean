@@ -56,7 +56,8 @@ theorem simultaneous_transport
   exact funext fun f ↦ γ.congr_map
     ((P.1 f.1).1.2.injective <| pretransport_eq_transportOf P f.2 |>.symm.trans <|
       (P.1 f.1).1.inv_right ⟨pretransport P p, transport_relevant P f⟩ |>.symm)
-    (rusto_transport_eq P <| a.2.symm ▸ f.2) (rusto_transport_eq P <| b.2.symm ▸ f.2)
+    (rusto_transport_eq P (σ := a.1) (a.2.symm ▸ f.2))
+    (rusto_transport_eq P (σ := b.1) (b.2.symm ▸ f.2))
 
 
 noncomputable abbrev getSymmetricGluingPerm {p} (a b : SidesAt (𝒮 F S) p) :
